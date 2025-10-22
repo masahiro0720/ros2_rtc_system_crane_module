@@ -59,7 +59,7 @@ JARA_ARM::RETURN_ID* JARA_ARM_ManipulatorCommonInterface_MiddleSVC_impl::getFeed
     double JointPos[ARM_FREEDOM - 1];
 
     deg = M_PI / 180;  //degからradへ
-    rad = 180 / M_PI;    //radからdegへ   
+    rad = 180 / M_PI;    //radからdegへ    
 
     std::cout << "getFeedbackPosCartesian" << std::endl;
 
@@ -160,7 +160,8 @@ JARA_ARM::RETURN_ID* JARA_ARM_ManipulatorCommonInterface_MiddleSVC_impl::moveGri
 
     move = (double)angleRatio;
 
-    if (angleRatio>0 && angleRatio <= 100){
+    // 【修正箇所】angleRatio >= 0 に変更し、0%（グリッパー閉）を許可する
+    if (angleRatio >= 0 && angleRatio <= 100){
         crane.CRANEmoveGripper(move);
     }
     else{
@@ -191,21 +192,21 @@ JARA_ARM::RETURN_ID* JARA_ARM_ManipulatorCommonInterface_MiddleSVC_impl::movePTP
     int i = 0, idm = 0, ids = 0, idt = 0, idf = 0;
     double setfabs = 0;
     int Judge;
-    double CRANEJointPos[ARM_FREEDOM - 1];   //各関節の絶対値
-    double nowJointPos[ARM_FREEDOM - 1];     //現在の値
-    double targetJointPos[ARM_FREEDOM - 1];  //目標値
-    double difference[ARM_FREEDOM - 1];      //現在の値と目標値の差
-    double max = 0;      //値の絶対値の中で最も大きい
+    double CRANEJointPos[ARM_FREEDOM - 1];    //各関節の絶対値
+    double nowJointPos[ARM_FREEDOM - 1];      //現在の値
+    double targetJointPos[ARM_FREEDOM - 1];   //目標値
+    double difference[ARM_FREEDOM - 1];       //現在の値と目標値の差
+    double max = 0;       //値の絶対値の中で最も大きい
     double second = 0;
     double third = 0;
     double fourth = 0;
 
     std::cout << "movePTPCartesianAbs" << std::endl;
 
-    // 現在の座標と受け取った変化量を足して新しい目標座標を計算
-    double targetX = m_currentCarPos[0] + carPoint.carPos[0][3];
-    double targetY = m_currentCarPos[1] + carPoint.carPos[1][3];
-    double targetZ = m_currentCarPos[2] + carPoint.carPos[2][3];
+    // 【修正箇所】絶対移動として処理するため、carPointの値をそのまま目標座標とする
+    double targetX = carPoint.carPos[0][3]; 
+    double targetY = carPoint.carPos[1][3];
+    double targetZ = carPoint.carPos[2][3];
 
     // Cartesianソフトリミット判定
     Judge = crane.CartesianLimitJudgement(targetX, targetY, targetZ);
@@ -230,7 +231,7 @@ JARA_ARM::RETURN_ID* JARA_ARM_ManipulatorCommonInterface_MiddleSVC_impl::movePTP
     for (int h = 0; h<ARM_FREEDOM - 1; h++){
         difference[h] = targetJointPos[h] - nowJointPos[h];
         setfabs = difference[h];
-        CRANEJointPos[h] = fabs(setfabs);   //絶対値
+        CRANEJointPos[h] = fabs(setfabs);    //絶対値
         //std::cout << "CRANEJointPos[h] = " << CRANEJointPos[h] << std::endl;
     }
 
@@ -314,11 +315,11 @@ JARA_ARM::RETURN_ID* JARA_ARM_ManipulatorCommonInterface_MiddleSVC_impl::movePTP
     int i = 0, idm = 0, ids = 0, idt = 0, idf = 0;
     double setfabs = 0;
     int Judge;
-    double CRANEJointPos[ARM_FREEDOM - 1];   //各関節の絶対値
-    double nowJointPos[ARM_FREEDOM - 1];     //現在の値
-    double targetJointPos[ARM_FREEDOM - 1];  //目標値
-    double difference[ARM_FREEDOM - 1];      //現在の値と目標値の差
-    double max = 0;      //値の絶対値の中で最も大きい
+    double CRANEJointPos[ARM_FREEDOM - 1];    //各関節の絶対値
+    double nowJointPos[ARM_FREEDOM - 1];      //現在の値
+    double targetJointPos[ARM_FREEDOM - 1];   //目標値
+    double difference[ARM_FREEDOM - 1];       //現在の値と目標値の差
+    double max = 0;       //値の絶対値の中で最も大きい
     double second = 0;
     double third = 0;
     double fourth = 0;
@@ -339,7 +340,7 @@ JARA_ARM::RETURN_ID* JARA_ARM_ManipulatorCommonInterface_MiddleSVC_impl::movePTP
     for (int h = 0; h<ARM_FREEDOM - 1; h++){
         difference[h] = targetJointPos[h] - nowJointPos[h];
         setfabs = difference[h];
-        CRANEJointPos[h] = fabs(setfabs);   //絶対値
+        CRANEJointPos[h] = fabs(setfabs);    //絶対値
     }
 
 
@@ -621,7 +622,6 @@ JARA_ARM::RETURN_ID* JARA_ARM_ManipulatorCommonInterface_MiddleSVC_impl::goHome(
 
     return RETURN_CODE(JARA_ARM::OK, "オペレーションが正常に実行されました");
 }
-
 
 
 // End of example implementational code

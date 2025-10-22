@@ -9,9 +9,8 @@
 
 #include "CraneplusRTC.h"
 #include "Craneplus.h"
-//#include "CraneplusRTC/Craneplus.h"
-
-
+#include <iostream> // std::cout のために残す
+#include <limits>   // 以前の onExecute の残骸を削除
 
 // Module specification
 // <rtc-template block="module_spec">
@@ -56,7 +55,9 @@ CraneplusRTC::CraneplusRTC(RTC::Manager* manager)
     // <rtc-template block="initializer">
   : RTC::DataFlowComponentBase(manager),
     m_ManipulatorCommonInterface_CommonPort("ManipulatorCommonInterface_Common"),
-    m_ManipulatorCommonInterface_MiddlePort("ManipulatorCommonInterface_Middle")
+    m_ManipulatorCommonInterface_MiddlePort("ManipulatorCommonInterface_Middle"),
+    // 【修正1】InPort を初期化子リストに追加
+    m_markerIdIn("marker_id_in", m_markerId) 
     // </rtc-template>
 {
 }
@@ -75,6 +76,8 @@ RTC::ReturnCode_t CraneplusRTC::onInitialize()
   // Registration: InPort/OutPort/Service
   // <rtc-template block="registration">
   // Set InPort buffers
+  // 【修正2】InPort を RTC に登録
+  addInPort("marker_id_in", m_markerIdIn);
   
   // Set OutPort buffer
 
@@ -130,15 +133,16 @@ RTC::ReturnCode_t CraneplusRTC::onActivated(RTC::UniqueId /*ec_id*/)
 
 	crane.initArm();
 	std::cout << "initArm" << std::endl;
-	//�T�[�{ON
+	//サーボON
 	std::cout << "Servo ON" << std::endl << std::endl;
 	crane.ServoOnOff(1);
 
   // onActivated時にアームを初期位置に移動
   JARA_ARM::CarPosWithElbow initialPos;
-  initialPos.carPos[0][3] = 20.0;
-  initialPos.carPos[1][3] = 105.0;
-  initialPos.carPos[2][3] = 120.0;
+  // ここでの初期座標は、Middle SVC implのm_currentCarPosの初期値と整合させる
+  initialPos.carPos[0][3] = 100.0;
+  initialPos.carPos[1][3] = 150.0;
+  initialPos.carPos[2][3] = 150.0;
   
   // サービスポートを介してアームを絶対初期位置へ移動させる
   m_ManipulatorCommonInterface_Middle.movePTPCartesianAbs(initialPos);
@@ -155,9 +159,67 @@ RTC::ReturnCode_t CraneplusRTC::onDeactivated(RTC::UniqueId /*ec_id*/)
 }
 
 
+// onExecuteに関数を実装し、手動入力を削除し、InPortのデータを受信して動作させる
 RTC::ReturnCode_t CraneplusRTC::onExecute(RTC::UniqueId /*ec_id*/)
 {
-  return RTC::RTC_OK;
+    // InPort に新しいデータが来ているかチェック
+    if (m_markerIdIn.isNew())
+    {
+        // データを読み込む
+        m_markerIdIn.read();
+        
+        // Float32のデータ部分（マーカーID）を取得し、整数にキャスト
+        // m_markerId.data は float/double 型（TimedFloatのデータ部）
+        int marker_id = static_cast<int>(m_markerId.data); 
+        JARA_ARM::CarPosWithElbow targetPos;
+
+        std::cout << "\n[ROS2 Rx] Marker ID: " << marker_id << std::endl;
+        std::cout << "TimeStamp: " << m_markerId.tm.sec << "[s] " << m_markerId.tm.nsec << "[ns]" << std::endl;
+
+        // --- 受信したマーカーIDに基づく動作の実行 ---
+        switch (marker_id) {
+            case 1: // ID 1: グリッパー開 (100%)
+                std::cout << "-> [ID 1] グリッパー開 (100%) を実行します。" << std::endl;
+                m_ManipulatorCommonInterface_Middle.moveGripper(100);
+                break;
+                
+            case 2: // ID 2: グリッパー閉 (0%)
+                std::cout << "-> [ID 2] グリッパー閉 (0%) を実行します。" << std::endl;
+                m_ManipulatorCommonInterface_Middle.moveGripper(0);
+                break;
+                
+            case 3: // ID 3: アーム移動 - ホーム (X=100.0)
+                std::cout << "-> [ID 3] アームをホームポジションへ移動します (X=100.0, Y=150.0, Z=150.0)。" << std::endl;
+                targetPos.carPos[0][3] = 100.0; 
+                targetPos.carPos[1][3] = 150.0;
+                targetPos.carPos[2][3] = 150.0;
+                m_ManipulatorCommonInterface_Middle.movePTPCartesianAbs(targetPos);
+                break;
+                
+            case 4: // ID 4: アーム移動 - ライト (X=200.0)
+                std::cout << "-> [ID 4] アームをライトポジションへ移動します (X=200.0)。" << std::endl;
+                targetPos.carPos[0][3] = 200.0;
+                targetPos.carPos[1][3] = 105.0;
+                targetPos.carPos[2][3] = 120.0;
+                m_ManipulatorCommonInterface_Middle.movePTPCartesianAbs(targetPos);
+                break;
+                
+            case 5: // ID 5: アーム移動 - レフト (X=-200.0)
+                std::cout << "-> [ID 5] アームをレフトポジションへ移動します (X=-200.0)。" << std::endl;
+                targetPos.carPos[0][3] = -200.0;
+                targetPos.carPos[1][3] = 105.0;
+                targetPos.carPos[2][3] = 120.0;
+                m_ManipulatorCommonInterface_Middle.movePTPCartesianAbs(targetPos);
+                break;
+                
+            default:
+                std::cout << "-> [ID " << marker_id << " ] は定義されていません。スキップします。" << std::endl;
+                break;
+        }
+    }
+
+    // データが来ていない場合はすぐに抜ける
+    return RTC::RTC_OK;
 }
 
 
@@ -194,7 +256,7 @@ RTC::ReturnCode_t CraneplusRTC::onExecute(RTC::UniqueId /*ec_id*/)
 
 extern "C"
 {
- 
+  
   void CraneplusRTCInit(RTC::Manager* manager)
   {
     coil::Properties profile(craneplusrtc_spec);

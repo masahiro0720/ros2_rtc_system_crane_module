@@ -69,9 +69,7 @@ class CraneplusRTC
    * The initialize action (on CREATED->ALIVE transition)
    *
    * @return RTC::ReturnCode_t
-   * 
-   * 
-   */
+   * * */
    RTC::ReturnCode_t onInitialize() override;
 
   /***
@@ -79,9 +77,7 @@ class CraneplusRTC
    * The finalize action (on ALIVE->END transition)
    *
    * @return RTC::ReturnCode_t
-   * 
-   * 
-   */
+   * * */
   // RTC::ReturnCode_t onFinalize() override;
 
   /***
@@ -91,9 +87,7 @@ class CraneplusRTC
    * @param ec_id target ExecutionContext Id
    *
    * @return RTC::ReturnCode_t
-   * 
-   * 
-   */
+   * * */
   // RTC::ReturnCode_t onStartup(RTC::UniqueId ec_id) override;
 
   /***
@@ -103,9 +97,7 @@ class CraneplusRTC
    * @param ec_id target ExecutionContext Id
    *
    * @return RTC::ReturnCode_t
-   * 
-   * 
-   */
+   * * */
   // RTC::ReturnCode_t onShutdown(RTC::UniqueId ec_id) override;
 
   /***
@@ -115,9 +107,7 @@ class CraneplusRTC
    * @param ec_id target ExecutionContext Id
    *
    * @return RTC::ReturnCode_t
-   * 
-   * 
-   */
+   * * */
    RTC::ReturnCode_t onActivated(RTC::UniqueId ec_id) override;
 
   /***
@@ -127,9 +117,7 @@ class CraneplusRTC
    * @param ec_id target ExecutionContext Id
    *
    * @return RTC::ReturnCode_t
-   * 
-   * 
-   */
+   * * */
    RTC::ReturnCode_t onDeactivated(RTC::UniqueId ec_id) override;
 
   /***
@@ -139,9 +127,7 @@ class CraneplusRTC
    * @param ec_id target ExecutionContext Id
    *
    * @return RTC::ReturnCode_t
-   * 
-   * 
-   */
+   * * */
    RTC::ReturnCode_t onExecute(RTC::UniqueId ec_id) override;
 
   /***
@@ -151,9 +137,7 @@ class CraneplusRTC
    * @param ec_id target ExecutionContext Id
    *
    * @return RTC::ReturnCode_t
-   * 
-   * 
-   */
+   * * */
   // RTC::ReturnCode_t onAborting(RTC::UniqueId ec_id) override;
 
   /***
@@ -163,9 +147,7 @@ class CraneplusRTC
    * @param ec_id target ExecutionContext Id
    *
    * @return RTC::ReturnCode_t
-   * 
-   * 
-   */
+   * * */
   // RTC::ReturnCode_t onError(RTC::UniqueId ec_id) override;
 
   /***
@@ -175,9 +157,7 @@ class CraneplusRTC
    * @param ec_id target ExecutionContext Id
    *
    * @return RTC::ReturnCode_t
-   * 
-   * 
-   */
+   * * */
   // RTC::ReturnCode_t onReset(RTC::UniqueId ec_id) override;
   
   /***
@@ -187,9 +167,7 @@ class CraneplusRTC
    * @param ec_id target ExecutionContext Id
    *
    * @return RTC::ReturnCode_t
-   * 
-   * 
-   */
+   * * */
   // RTC::ReturnCode_t onStateUpdate(RTC::UniqueId ec_id) override;
 
   /***
@@ -199,9 +177,7 @@ class CraneplusRTC
    * @param ec_id target ExecutionContext Id
    *
    * @return RTC::ReturnCode_t
-   * 
-   * 
-   */
+   * * */
   // RTC::ReturnCode_t onRateChanged(RTC::UniqueId ec_id) override;
   // </rtc-template>
 
@@ -218,14 +194,12 @@ class CraneplusRTC
   // Configuration variable declaration
   // <rtc-template block="config_declare">
   /*!
-   * 
-   * - Name:  port_name
+   * * - Name:  port_name
    * - DefaultValue: /dev/ttyUSB0
    */
   std::string m_port_name;
   /*!
-   * 
-   * - Name:  baudrate
+   * * - Name:  baudrate
    * - DefaultValue: 115200
    */
   long int m_baudrate;
@@ -234,6 +208,12 @@ class CraneplusRTC
 
   // DataInPort declaration
   // <rtc-template block="inport_declare">
+  /*!
+   * 【新規追加】ROS2 TransportからのARマーカーIDを受信するInPort
+   * - Data Type: RTC::TimedFloat (ROS2のstd_msgs/Float32に対応)
+   */
+  RTC::TimedFloat m_markerId;
+  RTC::InPort<RTC::TimedFloat> m_markerIdIn;
   
   // </rtc-template>
 
